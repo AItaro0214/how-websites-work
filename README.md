@@ -17,4 +17,5 @@ python -m http.server 8000
 ## 使っているもの
 - [Three.js](https://threejs.org/)（MIT License, `vendor/three/LICENSE`）
 - [GSAP](https://gsap.com/)（Standard License）
+- 地面のテクスチャ：[Poly Haven](https://polyhaven.com/)（CC0）の asphalt_02 / rectangular_paving / leafy_grass / brushed_concrete
 - フォント：Google Fonts の Zen Kaku Gothic New / Shippori Mincho B1 / JetBrains Mono（SIL Open Font License）

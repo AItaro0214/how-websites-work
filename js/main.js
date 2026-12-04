@@ -20,7 +20,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
-const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.05, 400);
+const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.05, 1200);
 
 async function loadFonts() {
   const list = ['500 20px "Zen Kaku Gothic New"', '700 20px "Zen Kaku Gothic New"', '400 20px "Shippori Mincho B1"', '600 20px "Shippori Mincho B1"', '700 20px "Shippori Mincho B1"',
@@ -38,27 +38,66 @@ composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
 // ---------------------------------------------------------------- camera rig
-const rig = {pos: new THREE.Vector3(0, 60, 80), tgt: new THREE.Vector3(0, 0, 0), fov: 40, settle: 0};
+const rig = {pos: new THREE.Vector3(0, 60, 80), tgt: new THREE.Vector3(0, 0, 0), fov: 40, settle: 0, inside: null};
 let tween = null;
-function flyTo(spec, instant) {
+const narrow = () => innerWidth / innerHeight < 1.2;
+// on tall screens, widen the view (and step back when allowed) so the subject keeps its desktop-like width
+function adapt(spec) {
+  if (!narrow()) return spec;
+  const a = innerWidth / innerHeight, fov = spec.fov ?? 40;
+  const need = Math.tan((fov * Math.PI) / 360) * 1.65 / a;
+  const tanMax = Math.tan(((spec.inside ? 78 : 68) * Math.PI) / 360);
+  const use = Math.min(need, tanMax);
+  const k = Math.min(need / use, spec.maxPull ?? (spec.inside ? 1.15 : 1.8));
+  return {...spec, pos: spec.target.clone().add(spec.pos.clone().sub(spec.target).multiplyScalar(k)), fov: (2 * Math.atan(use) * 180) / Math.PI};
+}
+function flyTo(raw, instant) {
+  const spec = adapt(raw);
   const from = {p: rig.pos.clone(), t: rig.tgt.clone(), f: rig.fov};
-  const dist = from.p.distanceTo(spec.pos);
-  const mid = from.p.clone().lerp(spec.pos, 0.5);
-  mid.y += Math.min(dist * 0.22, 12) * (spec.lift ?? 1);
-  const curve = new THREE.QuadraticBezierCurve3(from.p, mid, spec.pos.clone());
-  const dur = instant || reduce ? 0.01 : spec.dur ?? clamp(1.7 + dist * 0.045, 2.0, 3.6);
+  const prevIn = rig.inside, nextIn = spec.inside || null;
+  rig.inside = nextIn;
+  // doorway waypoints when leaving or entering a building
+  const way = [];
+  if (prevIn && prevIn !== nextIn) way.push(...world.doorways[prevIn].slice().reverse().map((p) => world.at(prevIn, p.toArray())));
+  if (nextIn && prevIn !== nextIn) way.push(...world.doorways[nextIn].map((p) => world.at(nextIn, p.toArray())));
+  if (prevIn === 'dc' || nextIn === 'dc') world.setDoors(true);
+  let curve, walk = way.length > 0 && !instant;
+  if (walk) {
+    curve = new THREE.CatmullRomCurve3([from.p, ...way, spec.pos.clone()], false, 'centripetal');
+  } else {
+    const dist = from.p.distanceTo(spec.pos);
+    const mid = from.p.clone().lerp(spec.pos, 0.5);
+    mid.y += Math.min(dist * 0.22, 12) * (spec.lift ?? 1);
+    curve = new THREE.QuadraticBezierCurve3(from.p, mid, spec.pos.clone());
+  }
+  const len = curve.getLength();
+  const dur = instant || reduce ? 0.01 : spec.dur ?? (walk ? clamp(2.4 + len * 0.035, 3.4, 5.6) : clamp(1.7 + len * 0.04, 2.0, 3.6));
   const o = {u: 0};
   tween?.kill();
   rig.settle = 0;
   const tgtEase = gsap.parseEase('power2.inOut');
+  const ahead = new THREE.Vector3(), base = new THREE.Vector3();
   tween = gsap.to(o, {
-    u: 1, duration: dur, ease: 'power3.inOut',
+    u: 1, duration: dur, ease: walk ? 'power1.inOut' : 'power3.inOut',
     onUpdate() {
-      curve.getPoint(o.u, rig.pos);
-      rig.tgt.lerpVectors(from.t, spec.target, tgtEase(o.u));
-      rig.fov = from.f + ((spec.fov ?? 40) - from.f) * o.u;
+      const u = o.u;
+      if (walk) {
+        curve.getPointAt(u, rig.pos);
+        curve.getPointAt(Math.min(1, u + 0.06), ahead);
+        if (u > 0.94) ahead.copy(spec.target);
+        // look from the old target toward the path ahead, then settle on the new target
+        base.lerpVectors(from.t, ahead, clamp(u / 0.18));
+        rig.tgt.lerpVectors(base, spec.target, Math.pow(clamp((u - 0.62) / 0.38), 2));
+      } else {
+        curve.getPoint(u, rig.pos);
+        rig.tgt.lerpVectors(from.t, spec.target, tgtEase(u));
+      }
+      rig.fov = from.f + ((spec.fov ?? 40) - from.f) * u;
     },
-    onComplete() { gsap.to(rig, {settle: 1, duration: 1.4, ease: 'power1.inOut'}); },
+    onComplete() {
+      if (nextIn !== 'dc') world.setDoors(false);
+      gsap.to(rig, {settle: 1, duration: 1.4, ease: 'power1.inOut'});
+    },
   });
 }
 const mouse = {x: 0, y: 0, sx: 0, sy: 0};
@@ -94,8 +133,9 @@ function go(i, instant = false) {
     body.innerHTML = s.body.map((t, k) => `<p style="--d:${0.25 + k * 0.14}s">${t}</p>`).join('');
     panel.classList.toggle('compact', !!s.compact);
     panel.classList.remove('out'); void panel.offsetWidth; panel.classList.add('in');
-    overlayEl.innerHTML = s.overlay || '';
-    overlayEl.className = (s.overlay ? 'show' : '') + (s.overlayPos ? ' ' + s.overlayPos : '');
+    if (narrow() && s.overlay) { body.insertAdjacentHTML('beforeend', `<div class="extra" style="--d:${0.25 + s.body.length * 0.14}s">${s.overlay}</div>`); overlayEl.innerHTML = ''; overlayEl.className = ''; }
+    else { overlayEl.innerHTML = s.overlay || ''; overlayEl.className = (s.overlay ? 'show' : '') + (s.overlayPos ? ' ' + s.overlayPos : ''); }
+    panel.scrollTop = 0;
   }, instant ? 0 : 380);
   // labels
   labelsEl.innerHTML = '';
@@ -148,6 +188,8 @@ function frame() {
   camera.position.add(off);
   camera.lookAt(rig.tgt);
   if (Math.abs(camera.fov - rig.fov) > 1e-3) { camera.fov = rig.fov; camera.updateProjectionMatrix(); }
+  const wantOffset = innerWidth / innerHeight < 0.9;
+  if (wantOffset !== !!camera.view?.enabled) { wantOffset ? camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * 0.17, innerWidth, innerHeight) : camera.clearViewOffset(); }
   composer.render(dt);
   // anchored labels
   for (const l of labels) {
@@ -160,7 +202,7 @@ function frame() {
 }
 
 addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  camera.aspect = innerWidth / innerHeight; camera.clearViewOffset(); camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); bloom.resolution.set(innerWidth, innerHeight);
 });
 

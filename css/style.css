@@ -46,11 +46,11 @@ body.ready #loader { opacity: 0; visibility: hidden; }
 #panel.compact #title { font-size: clamp(24px, 2.2vw, 32px); }
 #panel.compact #body p { font-size: 15px; }
 /* reveal */
-#panel #kicker, #panel #title, #panel #body p { opacity: 0; transform: translateY(14px); filter: blur(6px); }
-#panel.in #kicker, #panel.in #title, #panel.in #body p { opacity: 1; transform: none; filter: none; transition: opacity 0.9s ease, transform 1s cubic-bezier(.2,.7,.1,1), filter 0.9s ease; }
+#panel #kicker, #panel #title, #panel #body p, #panel #body .extra { opacity: 0; transform: translateY(14px); filter: blur(6px); }
+#panel.in #kicker, #panel.in #title, #panel.in #body p, #panel.in #body .extra { opacity: 1; transform: none; filter: none; transition: opacity 0.9s ease, transform 1s cubic-bezier(.2,.7,.1,1), filter 0.9s ease; }
 #panel.in #kicker { transition-delay: 0.05s; }
 #panel.in #title { transition-delay: 0.12s; }
-#panel.in #body p { transition-delay: var(--d); }
+#panel.in #body p, #panel.in #body .extra { transition-delay: var(--d); }
 #panel.out #kicker, #panel.out #title, #panel.out #body p { opacity: 0; transform: translateY(-8px); filter: blur(4px); transition: all 0.32s ease; }
 
 /* ---------------- overlay (right side) */
@@ -123,19 +123,31 @@ ul.pc li.con b { color: var(--gold); border: 1px solid rgba(231,201,141,0.5); }
 .nojs { position: fixed; inset: auto 0 40% 0; text-align: center; color: var(--sub); }
 
 /* ---------------- small screens */
+/* overlay content moved into the panel on tall screens */
+#body .extra { margin-top: 14px; }
+#body .extra .ov { padding: 14px 0 0; background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; backdrop-filter: none; -webkit-backdrop-filter: none; width: auto; }
+#body .extra p { opacity: 1 !important; transform: none !important; filter: none !important; }
 @media (max-width: 900px) {
-  #brand { left: 20px; top: 20px; }
-  #panel { left: 16px; right: 16px; width: auto; bottom: 96px; padding: 20px 22px; }
-  #body p { font-size: 14px; line-height: 1.8; }
+  #brand { left: 20px; top: 18px; }
+  #brand small { display: none; }
+  #panel { left: 12px; right: 12px; width: auto; bottom: 84px; padding: 18px 18px 16px; max-height: 42vh; overflow-y: auto; overscroll-behavior: contain; }
+  #panel::before { left: 18px; }
+  #title { font-size: 22px; margin-bottom: 10px; }
+  #kicker { margin-bottom: 8px; }
+  #body p { font-size: 13.5px; line-height: 1.75; margin-bottom: 6px; }
+  #body .extra .analogy .an p { font-size: 12px; }
+  #body .extra .ov table { font-size: 11.5px; }
+  #body .extra .ov th, #body .extra .ov td { padding: 6px 6px; }
   #overlay { left: 16px; right: 16px; width: auto; top: 76px; transform: none; }
   #overlay:has(.table) { width: auto; }
   .ov.table { width: auto; }
   .ov table { font-size: 11.5px; }
   .ov { padding: 14px 16px; }
   ul.pc li { font-size: 12.5px; grid-template-columns: 52px 1fr; }
-  #nav { right: 16px; left: 16px; bottom: 30px; justify-content: flex-end; }
+  #nav { right: 12px; left: 12px; bottom: 26px; justify-content: flex-end; }
   #count { margin-right: auto; }
   #nav button { height: 46px; padding: 0 18px; }
-  .label span { font-size: 12px; padding: 6px 10px; }
+  .label span { font-size: 11.5px; padding: 5px 9px; }
+  .label small { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { #grain { animation: none; } }

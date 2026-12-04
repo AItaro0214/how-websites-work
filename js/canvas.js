@@ -333,3 +333,31 @@ function wrap(ctx, s, x, y, w, lh) {
   }
   ctx.fillText(line, x, y);
 }
+
+// ---------------------------------------------------------------- raised-floor tiles of the server hall (one tile = 0.6 m)
+export function drawFloorTiles(ctx, W, H) {
+  ctx.fillStyle = '#3a3f47'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#454b54'; ctx.fillRect(6, 6, W - 12, H - 12);
+  ctx.fillStyle = '#2c3036';
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { ctx.beginPath(); ctx.arc(W * (0.2 + x * 0.085), H * (0.2 + y * 0.085), W * 0.018, 0, 7); ctx.fill(); }
+  ctx.strokeStyle = '#1c1f24'; ctx.lineWidth = 6; ctx.strokeRect(0, 0, W, H);
+}
+
+// ---------------------------------------------------------------- facade with windows for the surrounding buildings
+// one tile = one window bay (about 1.6 m wide, 3 m high). `lit` draws the emissive version.
+export function drawFacadeTiles(ctx, W, H, lit, seed = 7) {
+  let s = seed; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const cols = 16, rows = 16, cw = W / cols, ch = H / rows;
+  ctx.fillStyle = lit ? '#000' : '#1a1d23'; ctx.fillRect(0, 0, W, H);
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const x = c * cw + cw * 0.14, y = r * ch + ch * 0.22, w = cw * 0.72, h = ch * 0.58;
+    if (lit) {
+      const k = rnd();
+      if (k < 0.34) { ctx.fillStyle = k < 0.22 ? '#ffcf8a' : '#cfe3ff'; ctx.globalAlpha = 0.55 + rnd() * 0.45; ctx.fillRect(x, y, w, h); ctx.globalAlpha = 1; }
+    } else {
+      ctx.fillStyle = '#0c1016'; ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.fillRect(x, y, w, h * 0.12);
+    }
+  }
+  if (!lit) { ctx.fillStyle = '#121418'; ctx.fillRect(0, 0, cw * 0.06, H); }
+}
