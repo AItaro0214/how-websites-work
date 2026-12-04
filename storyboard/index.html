@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>絵コンテ ｜ ホームページの、しくみ。</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Shippori+Mincho+B1:wght@600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root { --bg:#05070b; --ink:#eef2f7; --sub:#9aa6b8; --gold:#e7c98d; --cyan:#5ff3ff; --line:rgba(231,201,141,.22); }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:400 15px/1.85 "Zen Kaku Gothic New",sans-serif; }
+.wrap { max-width:1240px; margin:0 auto; padding:56px 28px 80px; }
+.k { font:500 11px/1 "JetBrains Mono",monospace; letter-spacing:.4em; color:var(--gold); margin:0 0 14px; }
+h1 { font:600 clamp(28px,3.4vw,42px)/1.3 "Shippori Mincho B1",serif; letter-spacing:.06em; margin:0 0 14px; }
+.lead { color:var(--sub); margin:0 0 28px; max-width:780px; }
+.lead a { color:var(--gold); }
+.ov { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; margin:0 0 40px; }
+.ov div { border:1px solid var(--line); padding:14px 16px; background:rgba(255,255,255,.02); }
+.ov b { display:block; font:500 11px/1.4 "JetBrains Mono",monospace; letter-spacing:.2em; color:var(--gold); margin-bottom:6px; }
+.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(360px,1fr)); gap:18px; }
+.card { border:1px solid var(--line); background:linear-gradient(160deg,rgba(16,21,31,.9),rgba(8,11,16,.9)); padding:22px 22px 18px; position:relative; }
+.card::before { content:""; position:absolute; left:22px; top:-1px; width:48px; height:2px; background:var(--gold); }
+.card header { display:flex; align-items:baseline; gap:12px; margin-bottom:14px; }
+.no { font:700 13px/1 "JetBrains Mono",monospace; color:var(--gold); }
+h2 { flex:1; margin:0; font:600 20px/1.4 "Shippori Mincho B1",serif; }
+.cam { font:700 13px/1 "Zen Kaku Gothic New"; color:var(--cyan); border:1px solid rgba(95,243,255,.45); padding:6px 10px 5px; border-radius:999px; white-space:nowrap; }
+.cam small { font:500 9px/1 "JetBrains Mono"; letter-spacing:.15em; margin-left:6px; color:var(--sub); }
+dl { margin:0; display:grid; grid-template-columns:84px 1fr; gap:8px 12px; }
+dt { font:500 12px/1.9 "Zen Kaku Gothic New"; color:var(--gold); }
+dd { margin:0; font-size:14px; color:#d2dae5; }
+dd i { color:var(--gold); font-style:normal; }
+.sub { color:var(--sub); font-size:12.5px; }
+.screen { border-left:2px solid rgba(95,243,255,.5); padding-left:12px; }
+.screen p { margin:0; }
+.screen .hl { font-weight:700; color:var(--ink); }
+.notes { margin-top:44px; border-top:1px solid var(--line); padding-top:24px; color:var(--sub); }
+.notes h3 { font:500 12px/1 "JetBrains Mono"; letter-spacing:.3em; color:var(--gold); margin:0 0 12px; }
+.notes li { margin-bottom:6px; }
+</style></head><body><div class="wrap">
+<p class="k">STORYBOARD</p>
+<h1>絵コンテ：ホームページのしくみと種類</h1>
+<p class="lead">OpenCode（DeepSeek）が書いた絵コンテを、文言を変えずにそのまま並べています。画像はなく、カメラ・見せるもの・画面の文字・動きの指定だけの下書きです。<a href="../">完成版のページはこちら</a></p>
+<div class="ov"><div><b>対象</b>ホームページの仕組みを初めて知る小規模事業のお客様</div><div><b>トーン</b>暗く高級感のあるデジタルなミニチュア都市、落ち着いた丁寧な説明</div><div><b>ステップ数</b>15</div><div><b>想定の長さ</b>165 seconds (average 11s/step)</div><div><b>ゾーン</b>HOME（家+PC+ルーター）, NET（光の回線/パケット）, DC（データセンター/サーバーラック）, DOMAIN（光る住所の看板）, BUILDER（サイト作成ツールの浮遊UIパネル）, DEAL（依頼方法の3枚カード）</div></div>
+<div class="grid">
+  <article class="card">
+    <header><span class="no">S01</span><h2>全体像を見渡す</h2><span class="cam">俯瞰<small>OVERVIEW</small></span></header>
+    <dl>
+      <dt>カメラ</dt><dd><b>全体</b>　都市の斜め上高所 <i>→</i> 同じ高さでわずかに近づく<br><span class="sub">10s ・ ゆっくりしたease-in-outで静かに寄る</span></dd>
+      <dt>見せるもの</dt><dd>HOME・NET・DC・DOMAIN・BUILDER・DEALの全ゾーンを薄く発光させる。強調はまだなく、黒いガラス床の反射だけを目立たせる。</dd>
+      <dt>画面の文字</dt><dd class="screen"><p class="hl">「ホームページのしくみ」</p><p>「ホームページは、どのように動いているのでしょうか。」</p><p>「全体の流れを順番に見ていきます。」</p></dd>
+      <dt>動き</dt><dd>都市全体にシアンの光線がゆっくり流れ、各ゾーンが順に一度だけ小さく光る。</dd>
+      <dt>次へのつなぎ</dt><dd>カメラがHOMEのPC画面へ近づき始め、他ゾーンが少し暗くなる。</dd>
+    </dl>
+  </article>
+  <article class="card">
+    <header><span class="no">S02</span><h2>表側の画面のしくみ</h2><span class="cam">アップ<small>CLOSE-UP</small></span></header>
+    <dl>
+      <dt>カメラ</dt><dd><b>HOME</b>　PC正面のやや斜め上 <i>→</i> PC画面にさらに寄る<br><span class="sub">12s ・ ゆっくりしたease-inで画面へ寄る</span></dd>
+      <dt>見せるもの</dt><dd>HOMEのPC画面を明るく強調。家とルーターは薄く表示。NET・DC・DOMAIN・BUILDER・DEALは暗くする。</dd>
+      <dt>画面の文字</dt><dd class="screen"><p class="hl">「見える部分の仕組み」</p><p>「画面の見た目はHTMLやCSSで作ります。」</p><p>「動きや機能はJavaScriptで作ります。」</p><p>「これらが表側（フロントエンド）です。」</p></dd>
+      <dt>動き</dt><dd>PC画面にHTML/CSSの文字が並び、レイアウトが組み上がる。続いてJavaScriptの短いコードが打ち込まれ、ボタンが動く見本が表示される。</dd>
+      <dt>次へのつなぎ</dt><dd>画面の表面が半透明になり、カメラが画面の奥側へ回り込む。</dd>
+    </dl>
+  </article>
+  <article class="card">
+    <header><span class="no">S03</span><h2>裏側で動く処理</h2><span class="cam">アップ<small>CLOSE-UP</small></span></header>
+    <dl>
+      <dt>カメラ</dt><dd><b>HOME</b>　PC画面の横 <i>→</i> 画面の裏側をのぞく角度<br><span class="sub">11s ・ ゆっくりしたease-in-outで横に回る</span></dd>
+      <dt>見せるもの</dt><dd>HOMEのPC画面の裏側（内部の処理エリア）を金色の光で強調。表側の画面は半透明で残す。他ゾーンは暗いまま。</dd>
+      <dt>画面の文字</dt><dd class="screen"><p class="hl">「見えない裏側の処理」</p><p>「画面の裏では、決められた処理が動いています。」</p><p>「この見えない部分をバックエンドと呼びます。」</p></dd>
+      <dt>動き</dt><dd>画面の裏で歯車のような光のラインが回り、入力データが処理されて結果が表側へ返る流れを光の点で示す。</dd>
+      <dt>次へのつなぎ</dt><dd>処理の光がコードの文字列へ変わり、画面中央に整列する。</dd>
+    </dl>
+  </article>
+  <article class="card">
+    <header><span class="no">S04</span><h2>言葉はコンピュータへの指示</h2><span class="cam">アップ<small>CLOSE-UP</small></span></header>
+    <dl>
+      <dt>カメラ</dt><dd><b>HOME</b>　PC画面の正面近距離 <i>→</i> コード文字のさらに近く<br><span class="sub">10s ・ 一定速度でゆっくり寄る</span></dd>
+      <dt>見せるもの</dt><dd>HOMEのPC画面内のコード文字だけを明るく強調。PC本体は薄く、他ゾーンは暗い。</dd>
+      <dt>画面の文字</dt><dd class="screen"><p class="hl">「言葉は指示文です」</p><p>「プログラミング言語は、コンピュータへの指示文です。」</p><p>「コンピュータがその指示を読み込み、動きます。」</p></dd>
+      <dt>動き</dt><dd>1行ずつコードが光り、読み込まれるたびに右側の小さな結果アイコン（表示・計算・保存）が点灯する。</dd>
+      <dt>次へのつなぎ</dt><dd>コード表示が消え、カメラがPCからルーターへ引いて視線を移す。</dd>
+    </dl>
+  </article>
+  <article class="card">
+    <header><span class="no">S05</span><h2>自宅のパソコンで公開？</h2><span class="cam">寄り<small>DOLLY-IN</small></span></header>
+    <dl>
+      <dt>カメラ</dt><dd><b>HOME</b>　HOME全体が見える斜め上 <i>→</i> ルーターと回線の出口<br><span class="sub">11s ・ なめらかなease-in-outで前進</span></dd>
+      <dt>見せるもの</dt><dd>HOMEのPC・ルーター・回線出口を強調。NETの光線がうっすら見え始める。DC・DOMAIN・BUILDER・DEALは暗い。</dd>
+      <dt>画面の文字</dt><dd class="screen"><p class="hl">「自宅PCで公開も可能」</p><p>「自宅のパソコンを世界に公開することも考えられます。」</p><p>「ルーターを通して、世界中とつなげる仕組みです。」</p></dd>
+      <dt>動き</dt><dd>PCからルーターへ、ルーターからNETへシアンの光パケットが流れ、世界へ広がる線が伸びる。</dd>
+      <dt>次へのつなぎ</dt><dd>広がった光線が一度止まり、警告色の赤みを帯びた光が回線に混ざる。</dd>
+    </dl>
+  </article>
+  <article class="card">
+    <header><span class="no">S06</span><h2>自宅公開の危険性</h2><span class="cam">アップ<small>CLOSE-UP</small></span></header>
+    <dl>
+      <dt>カメラ</dt><dd><b>HOME</b>　ルーターの正面近距離 <i>→</i> ルーターのポート部分へさらに寄る<br><span class="sub">12s ・ 短いease-inで寄り、警告時にわずかに止まる</span></dd>
+      <dt>見せるもの</dt><dd>HOMEのルーターと回線ポートを強調。NETから戻る多数の細い光線を赤みのある色で表示。PCは暗めに残す。他ゾーンは暗い。</dd>
+      <dt>画面の文字</dt><dd class="screen"><p class="hl">「自宅公開は危険です」</p><p>「回線を通って誰でもそのPCに近づけてしまいます。」</p><p>「複雑な安全対策を常に続ける必要があります。」</p></dd>
+      <dt>動き</dt><dd>外部から多数の光パケットがルーターへ押し寄せ、ルーターに警告パルスが点滅する。鍵アイコンが複数現れ、常時点検が必要な様子を示す。</dd>
+      <dt>次へのつなぎ</dt><dd>警告光が引き、カメラがNETを越えてDCへ移動する。</dd>
+    </dl>
+  </article>
+  <article class="card">
+    <header><span class="no">S07</span><h2>サーバーを借りる</h2><span class="cam">寄り<small>DOLLY-IN</small></span></header>
+    <dl>
+      <dt>カメラ</dt><dd><b>DC</b>　DCの外観が見える斜め上 <i>→</i> サーバーラックの列の前<br><span class="sub">11s ・ 安定したease-in-outで前進</span></dd>
+      <dt>見せるもの</dt><dd>DCのサーバーラック列を明るく強調。HOMEは遠景で薄く残す。NETはDCへ向かう光線だけ表示。DOMAIN・BUILDER・DEALは暗い。</dd>
+      <dt>画面の文字</dt><dd class="screen"><p class="hl">「サーバーを借りる」</p><p>「大きく高性能なコンピュータを借りるサービスがあります。」</p><p>「レンタルサーバーやクラウドがその例です。」</p></dd>
+      <dt>動き</dt><dd>暗かったラックが順に点灯し、天井の光ラインが安定した稼働を示す。「レンタルサーバー」「クラウド」のラベルがラック群に浮かぶ。</dd>
+      <dt>次へのつなぎ</dt><dd>カメラが1台のラック正面へ寄り、ファイルのアイコンが現れる。</dd>
+    </dl>
+  </article>
+  <article class="card">
+    <header><span class="no">S08</span><h2>ファイルを置いて公開</h2><span class="cam">アップ<small>CLOSE-UP</small></span></header>
+    <dl>
+      <dt>カメラ</dt><dd><b>DC</b>　ラック正面 <i>→</i> ラック内のファイル置き場<br><span class="sub">12s ・ ゆっくりしたease-inで寄る</span></dd>
+      <dt>見せるもの</dt><dd>DCの1台のラックとその中のファイル置き場を強調。NETの来訪者の光線をうっすら表示。HOME・DOMAIN・BUILDER・DEALは暗い。</dd>
+      <dt>画面の文字</dt><dd class="screen"><p class="hl">「借りた場所に置く」</p><p>「作ったファイルをサーバーに置き、そこへアクセスしてもらいます。」</p><p>「自宅住所を公開せず、事務所を借りるイメージです。」</p></dd>
+      <dt>動き</dt><dd>HTML/CSS/JSのファイルアイコンがラック内に収まり、外部からの光パケットがNETを通ってそのファイルへ届く。HOMEの家アイコンが小さく引き、事務所アイコンが前に出る。</dd>
+      <dt>次へのつなぎ</dt><dd>ラックの上に空の看板フレームが浮かび、カメラがDOMAINへ向かう。</dd>
+    </dl>
+  </article>
+  <article class="card">
+    <header><span class="no">S09</span><h2>独自ドメインとは</h2><span class="cam">寄り<small>DOLLY-IN</small></span></header>
+    <dl>
+      <dt>カメラ</dt><dd><b>DOMAIN</b>　DOMAIN看板の斜め上 <i>→</i> 看板の正面<br><span class="sub">10s ・ なめらかなease-in-outで前進</span></dd>
+      <dt>見せるもの</dt><dd>DOMAINの光る看板を強調。DCは背景で薄く表示。NETの線は看板とDCを結ぶ1本だけ表示。HOME・BUILDER・DEALは暗い。</dd>
+      <dt>画面の文字</dt><dd class="screen"><p class="hl">「独自ドメインとは」</p><p>「専用のURLを使うために、独自ドメインを借ります。」</p><p>「住所にあたる名前を決めるイメージです。」</p></dd>
+      <dt>動き</dt><dd>看板に「example.jp」のような文字が1文字ずつ光って表示され、看板とDCの間に接続線が結ばれる。[要確認] 画面内の例示ドメイン表記は仮の例です。</dd>
+      <dt>次へのつなぎ</dt><dd>カメラが看板の文字と金具部分にさらに寄る。</dd>
+    </dl>
+  </article>
+  <article class="card">
+    <header><span class="no">S10</span><h2>ドメインは表札と連絡先</h2><span class="cam">アップ<small>CLOSE-UP</small></span></header>
+    <dl>
+      <dt>カメラ</dt><dd><b>DOMAIN</b>　看板の正面 <i>→</i> 看板の表札部分の至近距離<br><span class="sub">11s ・ ゆっくりしたease-inで寄る</span></dd>
+      <dt>見せるもの</dt><dd>DOMAINの看板表札を強調。小さな「先着順」の刻印が光る。DCとNETは暗めに残す。他ゾーンは暗い。</dd>
+      <dt>画面の文字</dt><dd class="screen"><p class="hl">「表札と連絡先」</p><p>「商標や電話番号のように、早い者勝ちです。」</p><p>「事務所の表札と連絡先の役割を持ちます。」</p></dd>
+      <dt>動き</dt><dd>看板に表札フレームがはまり、電話番号風アイコンと商標風スタンプが並んで表示される。最後に「先着順」の印が一度光る。</dd>
+      <dt>次へのつなぎ</dt><dd>カメラがゆっくり引き始め、HOME・NET・DC・DOMAINが同時に視界に入る。</dd>
+    </dl>
+  </article>
+  <article class="card">
+    <header><span class="no">S11</span><h2>ここまでのしくみ</h2><span class="cam">引き<small>PULL-OUT</small></span></header>
+    <dl>
+      <dt>カメラ</dt><dd><b>全体</b>　DOMAINの近距離 <i>→</i> 都市全体が見える斜め上<br><span class="sub">11s ・ ゆっくりしたease-outで引く</span></dd>
+      <dt>見せるもの</dt><dd>HOME・NET・DC・DOMAINを同時に明るく表示。BUILDER・DEALはまだ薄暗い。</dd>
+      <dt>画面の文字</dt><dd class="screen"><p class="hl">「ここまでの流れ」</p><p>「作ったファイルをサーバーに置きます。」</p><p>「ドメインで住所を決め、インターネットでつなげます。」</p></dd>
+      <dt>動き</dt><dd>HOMEのPCから作られたファイルがNETを通ってDCへ移動し、DOMAINの看板が点灯して全体が1つの流れとして光る。</dd>
+      <dt>次へのつなぎ</dt><dd>流れの光が落ち着き、カメラがBUILDERゾーンの浮遊パネルへ移動する。</dd>
+    </dl>
+  </article>
+  <article class="card">
+    <header><span class="no">S12</span><h2>WordPressという選択肢</h2><span class="cam">アップ<small>CLOSE-UP</small></span></header>
+    <dl>
+      <dt>カメラ</dt><dd><b>BUILDER</b>　浮遊UIパネルの斜め前 <i>→</i> WordPressパネルの正面<br><span class="sub">12s ・ ゆっくりしたease-in-outで寄る</span></dd>
+      <dt>見せるもの</dt><dd>BUILDERのWordPressを示すUIパネルを強調。DCとDOMAINの小さなアイコンをパネル横に表示。HOME・NET・DEALは暗い。</dd>
+      <dt>画面の文字</dt><dd class="screen"><p class="hl">「WordPressの特徴」</p><p>「サーバーとドメインを借りれば、安く保てます。」</p><p>「PHP製で安全対策は自分で行う必要があります。」</p><p>「手動操作で、人は直しやすいですが手早くは直せません。」</p></dd>
+      <dt>動き</dt><dd>パネルに編集画面が開き、手動で直すカーソル動作が表示される。隣にPHPのラベルと警告マークが出て、鍵アイコンを手で回す操作が示される。</dd>
+      <dt>次へのつなぎ</dt><dd>WordPressパネルが横にスライドし、別の一体型パネルが前に出る。</dd>
+    </dl>
+  </article>
+  <article class="card">
+    <header><span class="no">S13</span><h2>Wixなどの一体型サービス</h2><span class="cam">アップ<small>CLOSE-UP</small></span></header>
+    <dl>
+      <dt>カメラ</dt><dd><b>BUILDER</b>　パネル群の斜め前 <i>→</i> 一体型サービスのパネル正面<br><span class="sub">11s ・ 一定速度でゆっくり横移動して寄る</span></dd>
+      <dt>見せるもの</dt><dd>BUILDERのWix型一体型パネルを強調。DC（レンタルサーバー）のアイコンに「不要」の薄い表示を重ねる。WordPressパネルは背景で小さく残す。他ゾーンは暗い。</dd>
+      <dt>画面の文字</dt><dd class="screen"><p class="hl">「一体型サービス」</p><p>「作成ツールとサーバーがセットで使えます。」</p><p>「直感的ですが作成は手動で手間がかかります。」</p><p>「月額数千円からの費用がかかり続けます。」</p></dd>
+      <dt>動き</dt><dd>1枚のパネル内で「作成ツール」と「クラウド」が合体するアニメーションが流れる。月額料金のメーターがゆっくり増える表示が出る。</dd>
+      <dt>次へのつなぎ</dt><dd>パネルが縮小し、カメラがDEALゾーンの3枚カードへ移動する。</dd>
+    </dl>
+  </article>
+  <article class="card">
+    <header><span class="no">S14</span><h2>作成を頼む3つの方法</h2><span class="cam">寄り<small>DOLLY-IN</small></span></header>
+    <dl>
+      <dt>カメラ</dt><dd><b>DEAL</b>　3枚カードが見える斜め上 <i>→</i> カード群の正面<br><span class="sub">12s ・ ゆっくりしたease-in-outで前進</span></dd>
+      <dt>見せるもの</dt><dd>DEALの3枚カードを明るく強調。BUILDER・DCは背景で薄く表示。HOME・NET・DOMAINは暗い。</dd>
+      <dt>画面の文字</dt><dd class="screen"><p class="hl">「頼み方は3種類」</p><p>「① まとめて支払い、管理や修正は自分で行います。」</p><p>「② 月額や更新も払い、保守も頼みます。」</p><p>「③ 作るだけ頼み、月額ツールで楽に保ちます。」</p></dd>
+      <dt>動き</dt><dd>3枚のカードが順に手前へ出る。①に「数十万〜数百万」[要確認]の金額帯ラベル、②に継続支払いの矢印、③に作成完了後の月額ツールアイコンが表示される。</dd>
+      <dt>次へのつなぎ</dt><dd>3枚のカードが並んだまま少し引き、都市全体が背景に戻る。</dd>
+    </dl>
+  </article>
+  <article class="card">
+    <header><span class="no">S15</span><h2>比較とまとめ</h2><span class="cam">俯瞰<small>OVERVIEW</small></span></header>
+    <dl>
+      <dt>カメラ</dt><dd><b>全体</b>　DEALのやや引き <i>→</i> 都市全体の斜め上定位置<br><span class="sub">11s ・ ゆっくりしたease-outで引いて停止</span></dd>
+      <dt>見せるもの</dt><dd>全ゾーンを再び薄く発光させ、DEALの3枚カードとBUILDER・DC・DOMAINを少し強めに表示。HOMEは安全な選択肢として落ち着いた光で残す。</dd>
+      <dt>画面の文字</dt><dd class="screen"><p class="hl">「自分に合う形を選ぶ」</p><p>「仕組みと手間、費用のバランスで選べます。」</p><p>「目的に合う方法を選ぶことが大切です。」</p></dd>
+      <dt>動き</dt><dd>DC・DOMAIN・BUILDER・DEALが順に一度光り、最後に3枚カードが並んで比較の表のように整列する。全体に柔らかいシアンと金色の光が残る。</dd>
+      <dt>次へのつなぎ</dt><dd>動きは止まり、最後の定位置でフェードアウトして終了。</dd>
+    </dl>
+  </article>
+</div>
+<div class="notes"><h3>OPEN QUESTIONS（絵コンテに書かれていた確認事項）</h3><ul><li>S09: 例示ドメイン表記（`example.jp`）を画面に出すか。出す場合の文字列は要確認（デフォルト: 例示は出さず「あなたのドメイン」表示）。</li><li>S14: ①の金額帯を画面に出すか。原文の「数十万から数百万」をそのまま表示するか要確認（デフォルト: 原文どおり表示）。</li></ul></div>
+</div></body></html>
