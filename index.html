@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ホームページの、しくみ。｜ 仕組みと種類を3Dで解説</title>
+  <meta name="description" content="ホームページはどこで、どのように動いているのか。表側と裏側、サーバー、ドメイン、作成ツール、依頼の方法までを、3Dの街で順番に解説します。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='9' y='9' width='14' height='14' transform='rotate(45 16 16)' fill='none' stroke='%23e7c98d' stroke-width='2'/%3E%3Crect x='13' y='13' width='6' height='6' transform='rotate(45 16 16)' fill='%23e7c98d'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Shippori+Mincho+B1:wght@400;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="vendor/gsap/gsap.min.js"></script>
+  <script type="importmap">{"imports": {"three": "./vendor/three/build/three.module.js", "three/addons/": "./vendor/three/examples/jsm/"}}</script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <div id="vignette" aria-hidden="true"></div>
+  <div id="grain" aria-hidden="true"></div>
+
+  <div id="loader" aria-live="polite">
+    <p class="ld-k">HOW WEBSITES WORK</p>
+    <p class="ld-t">ホームページの、しくみ。</p>
+    <div class="ld-bar"><i id="load-bar"></i></div>
+  </div>
+
+  <div id="labels" aria-hidden="true"></div>
+
+  <div id="ui">
+    <header id="brand">
+      <span class="mark"></span>
+      <span class="name">HOW WEBSITES WORK<small>ホームページの仕組みと種類</small></span>
+    </header>
+
+    <section id="panel" aria-live="polite">
+      <p id="kicker"></p>
+      <h1 id="title"></h1>
+      <div id="body"></div>
+    </section>
+
+    <aside id="overlay"></aside>
+
+    <nav id="nav" aria-label="解説の操作">
+      <div id="count"></div>
+      <button id="prev" aria-label="戻る"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg><span>戻る</span></button>
+      <button id="next" aria-label="進む"><span>進む</span><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+    </nav>
+    <div id="progress"><i id="progress-fill"></i><div id="ticks"></div></div>
+  </div>
+  <noscript><p class="nojs">この解説は JavaScript と WebGL を使って表示します。</p></noscript>
+</body>
+</html>
