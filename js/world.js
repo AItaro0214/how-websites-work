@@ -57,10 +57,44 @@ function instanced(root, mats, opts = {}) {
     const geo = o.geometry.clone().applyMatrix4(o.matrixWorld);
     const im = new THREE.InstancedMesh(geo, o.material, mats.length);
     mats.forEach((m, i) => im.setMatrixAt(i, m));
-    im.castShadow = !!opts.shadow; im.receiveShadow = true; im.name = o.name;
+    im.castShadow = !!opts.shadow && o.castShadow; im.receiveShadow = true; im.name = o.name; im.userData = {...o.userData};
     g.add(im);
   });
   return g;
+}
+// merge the static meshes under root into one mesh per material: the same picture with far fewer draw calls.
+// Meshes inside an object for which keep(obj) is true (moved, recoloured or hidden by the code) and transparent ones stay as they are.
+function bakeStatic(root, keep = () => false) {
+  root.updateWorldMatrix(true, true);
+  const inv = root.matrixWorld.clone().invert();
+  const groups = new Map();
+  root.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh || !o.geometry.isBufferGeometry || o.material.transparent || Array.isArray(o.material)) return;
+    for (let p = o; p && p !== root; p = p.parent) if (!p.visible || keep(p)) return;
+    const g = o.geometry;
+    const key = [o.material.uuid, o.castShadow, o.receiveShadow, !!g.index, Object.keys(g.attributes).sort().join()].join('|');
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(o);
+  });
+  for (const list of groups.values()) {
+    if (list.length < 2) continue;
+    const geo = mergeGeometries(list.map((o) => o.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld))));
+    if (!geo) continue;
+    const m = new THREE.Mesh(geo, list[0].material);
+    m.castShadow = list[0].castShadow; m.receiveShadow = list[0].receiveShadow;
+    root.add(m);
+    list.forEach((o) => o.removeFromParent());
+  }
+}
+// a standard material whose emissive brightness comes from a per-instance `glow` attribute (one draw call for every rack's LEDs)
+function glowMaterial(src) {
+  const m = src.clone(); m.emissiveIntensity = 1;
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = 'attribute float glow;\nvarying float vGlow;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvGlow = glow;');
+    sh.fragmentShader = 'varying float vGlow;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance *= vGlow;');
+  };
+  m.customProgramCacheKey = () => 'glow';
+  return m;
 }
 const mat4 = (x, y, z, ry = 0, s = 1) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), ry), V(s, s, s));
 
@@ -225,7 +259,7 @@ export async function buildWorld(renderer, onProgress = () => {}) {
       roofTops.push(V(cx, CURB + h, cz));
     }
   }
-  addMesh(mergeGeometries(fillers), facMat, true);
+  const fillerMesh = addMesh(mergeGeometries(fillers), facMat, true);
   const beacon = new THREE.MeshBasicMaterial({color: new THREE.Color(3, 0.3, 0.4), toneMapped: false});
   const tall = roofTops.filter((p) => p.y > 20);
   const beacons = new THREE.InstancedMesh(new THREE.SphereGeometry(0.18, 8, 6), beacon, Math.max(1, tall.length));
@@ -237,13 +271,16 @@ export async function buildWorld(renderer, onProgress = () => {}) {
   ROADS_Z.forEach((z) => { lanes.push({axis: 'x', c: z - 2, dir: 1}); lanes.push({axis: 'x', c: z + 2, dir: -1}); });
   ROADS_X.forEach((x) => { lanes.push({axis: 'z', c: x - 2, dir: -1}); lanes.push({axis: 'z', c: x + 2, dir: 1}); });
   lanes.forEach((ln, li) => {
-    for (let k = 0; k < 2; k++) {
-      const car = G.car.clone(true);
-      car.traverse((o) => { if (o.isMesh && o.material.name === 'carpaint') { o.material = o.material.clone(); o.material.color.set(paints[(li * 2 + k) % paints.length]); } });
-      scene.add(car);
-      cars.push({car, ln, off: rnd() * 180, speed: 7 + rnd() * 4});
-    }
+    for (let k = 0; k < 2; k++) cars.push({ln, off: rnd() * 180, speed: 7 + rnd() * 4, paint: new THREE.Color(paints[(li * 2 + k) % paints.length])});
   });
+  // every car is one instance: one draw call per car material for the whole traffic, paint colour per instance
+  bakeStatic(G.car);
+  const carFleet = instanced(G.car, cars.map(() => new THREE.Matrix4()), {shadow: true});
+  carFleet.children.forEach((im) => {
+    im.frustumCulled = false;
+    if (im.material.name === 'carpaint') { im.material = im.material.clone(); im.material.color.set('#ffffff'); cars.forEach((c, i) => im.setColorAt(i, c.paint)); }
+  });
+  scene.add(carFleet);
 
   // ---------------------------------------------------------------- zones
   const zones = {};
@@ -280,17 +317,24 @@ export async function buildWorld(renderer, onProgress = () => {}) {
   const doorL0 = doorL.position.x, doorR0 = doorR.position.x;
   const dcBeacon = dc.getObjectByName('beacon');
   if (dcBeacon) dcBeacon.material = dcBeacon.material.clone();
-  const racks = [];
+  const racks = [], rackMats = [];
   const rackSrc = G.rack;
   for (const [x, ry] of [[-4.6, -Math.PI / 2], [-1.15, Math.PI / 2], [1.15, -Math.PI / 2], [4.6, Math.PI / 2]]) {
     for (let i = 0; i < 11; i++) {
-      const r = rackSrc.clone(true);
-      r.position.set(x, 0.32, 1.3 - i * 0.62); r.rotation.y = ry; dc.add(r);
-      const leds = []; r.getObjectByName('leds').traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); leds.push(o); } });
-      const blinks = [0, 1, 2].map((k) => r.getObjectByName('blink' + k)); blinks.forEach((b) => (b.material = b.material.clone()));
-      racks.push({obj: r, leds, blinks, i, row: x, phase: rnd() * 10, level: 0.15});
+      rackMats.push(mat4(x, 0.32, 1.3 - i * 0.62, ry));
+      racks.push({i, row: x, phase: rnd() * 10, level: 0.15});
     }
   }
+  // all 44 racks are instances of one template; each LED part reads its brightness per rack from a `glow` attribute
+  rackSrc.getObjectByName('leds').traverse((o) => { if (o.isMesh) o.userData.glow = -1; });
+  [0, 1, 2].forEach((k) => (rackSrc.getObjectByName('blink' + k).userData.glow = k));
+  const rackFleet = instanced(rackSrc, rackMats, {shadow: true}); dc.add(rackFleet);
+  const rackGlows = rackFleet.children.filter((im) => im.userData.glow !== undefined).map((im) => {
+    im.material = glowMaterial(im.material);
+    const attr = new THREE.InstancedBufferAttribute(new Float32Array(racks.length), 1); attr.setUsage(THREE.DynamicDrawUsage);
+    im.geometry.setAttribute('glow', attr);
+    return {attr, k: im.userData.glow};
+  });
   const glows = []; dc.traverse((o) => { if (o.isMesh && /^(trayglow|gate_light)/.test(o.name)) { o.material = o.material.clone(); glows.push(o); } });
   // DOMAIN sign on the DC forecourt
   const sign = G.sign;
@@ -420,6 +464,10 @@ export async function buildWorld(renderer, onProgress = () => {}) {
   zones.DEAL = {obj: deal, light: new THREE.PointLight('#ffd9a0', 0, 12, 1.6), peak: 12, level: 0};
   zones.DEAL.light.position.set(0, 4, 4); deal.add(zones.DEAL.light);
 
+  // ---------------------------------------------------------------- fewer draw calls: merge what never changes
+  bakeStatic(dc, (o) => o === sign || o === rackFleet || /^(door_l|door_r|beacon|trayglow|gate_light|hall_floor)/.test(o.name));
+  bakeStatic(house, (o) => ['bezel', 'router', 'router_led', 'pc_glow', 'screen'].includes(o.name));
+
   // ---------------------------------------------------------------- anchors (camera specs and labels)
   const frames = {house, dc, sign, builder, deal, globe, wp: wpP.g, wix: wxP.g};
   const anchors = {
@@ -440,6 +488,7 @@ export async function buildWorld(renderer, onProgress = () => {}) {
   const BASE = {screen: 'off', layers: 0, backend: 0, exec: 0, routes: {}, attack: 0, visitors: 0, net: 0.35, racks: 'dim', files: 'off', sign: 'off', wp: 0, wix: 0, deal: 0, focus: []};
   const S = {...BASE, lv: {layers: 0, backend: 0, attack: 0, visitors: 0, net: 0.35, wp: 0, wix: 0, deal: 0, bezel: 1, doors: 0}};
   let stepT = 0, clock = 0, doorsOpen = 0, screenTick = 1;
+  let lite = false; // video mode: the city, lights and screens come from the video; only the live layer is updated
 
   function setState(st) {
     Object.assign(S, BASE, st);
@@ -457,6 +506,7 @@ export async function buildWorld(renderer, onProgress = () => {}) {
   }
 
   const tmpM = new THREE.Matrix4(), tmpV = new THREE.Vector3(), tmpS = new THREE.Vector3(), tmpQ = new THREE.Quaternion();
+  const carM = new THREE.Matrix4(), UP = V(0, 1, 0), ONE = V(1, 1, 1);
   function drawScreen() {
     const {ctx, canvas} = screen;
     if (S.screen === 'code') D.drawEditorPreview(ctx, canvas.width, canvas.height, stepT);
@@ -468,32 +518,47 @@ export async function buildWorld(renderer, onProgress = () => {}) {
     screen.tex.needsUpdate = true;
   }
 
+  let lastDt = 0;
   function update(dt) {
-    clock += dt; stepT += dt;
+    clock += dt; stepT += dt; lastDt = dt;
     const L = S.lv;
     for (const k of ['layers', 'backend', 'attack', 'visitors', 'net', 'wp', 'wix', 'deal']) {
       const target = k === 'layers' && stepT < (S.layersAt ?? 0) ? 0 : S[k];
       L[k] = approach(L[k], target, dt, k === 'layers' ? 1.6 : 2.6);
     }
+    L.bezel = approach(L.bezel, S.backend ? 0.18 : 1, dt, 3);
+    // doors and deal cards also hide the live layer behind them, so they move in both modes
+    doorsOpen = approach(doorsOpen, L.doors, dt, 2.4);
+    doorL.position.x = doorL0 - 1.42 * easeIO(doorsOpen); doorR.position.x = doorR0 + 1.42 * easeIO(doorsOpen);
+    cards.forEach((c) => {
+      const u = easeIO(clamp(L.deal * 1.8 - c.n * 0.35));
+      c.g.position.y = -3.4 + 3.4 * u + Math.sin(clock * 0.7 + c.n) * 0.04 * u;
+      c.g.visible = u > 0.001;
+    });
+    if (!lite) updateBackground(dt, L);
+    updateLive(L);
+  }
+
+  // the part a video can replace: lights, traffic, screens, racks, panels
+  function updateBackground(dt, L) {
     for (const [name, z] of Object.entries(zones)) {
       const on = S.focus.includes(name) ? 1 : S.focus.length === 0 ? 0.5 : 0.12;
       z.level = approach(z.level, on, dt, 2.2);
       z.light.intensity = z.peak * z.level;
     }
-    // cars
-    for (const c of cars) {
+    cars.forEach((c, i) => {
       const v = c.ln.dir * ((((c.off + clock * c.speed) % (2 * EXTENT)) + 2 * EXTENT) % (2 * EXTENT) - EXTENT);
-      if (c.ln.axis === 'x') { c.car.position.set(v, 0.01, c.ln.c); c.car.rotation.y = c.ln.dir > 0 ? 0 : Math.PI; }
-      else { c.car.position.set(c.ln.c, 0.01, v); c.car.rotation.y = c.ln.dir > 0 ? -Math.PI / 2 : Math.PI / 2; }
-    }
-    // doors slide open when asked
-    doorsOpen = approach(doorsOpen, L.doors, dt, 2.4);
-    doorL.position.x = doorL0 - 1.42 * easeIO(doorsOpen); doorR.position.x = doorR0 + 1.42 * easeIO(doorsOpen);
+      if (c.ln.axis === 'x') carM.compose(tmpV.set(v, 0.01, c.ln.c), tmpQ.setFromAxisAngle(UP, c.ln.dir > 0 ? 0 : Math.PI), ONE);
+      else carM.compose(tmpV.set(c.ln.c, 0.01, v), tmpQ.setFromAxisAngle(UP, c.ln.dir > 0 ? -Math.PI / 2 : Math.PI / 2), ONE);
+      carFleet.children.forEach((im) => im.setMatrixAt(i, carM));
+    });
+    carFleet.children.forEach((im) => (im.instanceMatrix.needsUpdate = true));
+    tmpQ.identity();
     if (dcBeacon) dcBeacon.material.emissiveIntensity = Math.sin(clock * 3) > 0.6 ? 6 : 0.3;
     beacon.color.setRGB(3, 0.3, 0.4).multiplyScalar(Math.sin(clock * 2.4) > 0.5 ? 1 : 0.15);
 
-    // screen (canvas redraw at ~30 fps) and layers
-    screenTick += dt; if (screenTick > 1 / 30) { screenTick = 0; drawScreen(); }
+    // canvas pictures are redrawn and re-uploaded about 30 times a second, not every frame
+    screenTick += dt; const redraw = screenTick > 1 / 30; if (redraw) { screenTick = 0; drawScreen(); }
     const lay = ease(L.layers);
     layers.forEach((p, i) => {
       p.mesh.position.copy(screen.mesh.position).add(V(-0.2 * i * lay, 0.13 * i * lay, 0.08 + (0.3 + i * 0.3) * lay));
@@ -501,26 +566,50 @@ export async function buildWorld(renderer, onProgress = () => {}) {
       p.mesh.visible = p.mesh.material.opacity > 0.01;
     });
     backend.mesh.visible = L.backend > 0.01; backend.mesh.material.opacity = L.backend;
-    if (backend.mesh.visible) { D.drawBackend(backend.ctx, 1100, 600, clock); backend.tex.needsUpdate = true; }
-    L.bezel = approach(L.bezel, S.backend ? 0.18 : 1, dt, 3);
+    if (backend.mesh.visible && redraw) { D.drawBackend(backend.ctx, 1100, 600, clock); backend.tex.needsUpdate = true; }
     bezel.material.opacity = L.bezel; screen.mesh.material.opacity = 0.35 + 0.65 * L.bezel; screen.mesh.material.transparent = L.bezel < 0.99;
     pcGlow.material.emissiveIntensity = 2.5 + (S.exec ? 8 * (0.5 + 0.5 * Math.sin(clock * 9)) : 0);
-
-    // router + locks
     const warn = L.attack;
     routerLed.material.emissive.copy(CYAN).lerp(RED, warn);
     routerLed.material.emissiveIntensity = 2.5 + warn * 7 * (0.5 + 0.5 * Math.sin(clock * 12));
-    locks.forEach((k, i) => { k.s.material.opacity = warn * (0.55 + 0.45 * Math.sin(clock * 3 + i * 1.7)); k.s.position.y = router.position.y + 0.2 + Math.sin(k.a + clock * 0.6) * 0.55; });
 
-    // globe + visitors
+    racks.forEach((rk, j) => {
+      let target = 0.15;
+      if (S.racks === 'boot') target = stepT > (S.bootAt ?? 1.6) + rk.i * 0.12 + Math.abs(rk.row) * 0.08 ? 1 : 0.1;
+      else if (S.racks === 'on') target = 1;
+      rk.level = approach(rk.level, target, dt, 6);
+      for (const {attr, k} of rackGlows) {
+        attr.array[j] = k < 0 ? 2.6 * rk.level * (0.8 + 0.2 * Math.sin(clock * 3 + rk.phase)) : rk.level * (Math.sin(clock * (7 + k * 3) + rk.phase * k) > 0.2 ? 5 : 0.3);
+      }
+    });
+    rackGlows.forEach((g) => (g.attr.needsUpdate = true));
+    glows.forEach((f) => (f.material.emissiveIntensity = approach(f.material.emissiveIntensity, S.racks === 'dim' ? 0.4 : 1.6, dt, 4)));
+
+    const sm = S.sign;
+    if (redraw) {
+      D.drawSign(signTex.ctx, 1380, 720, sm === 'off' ? 0 : sm === 'lit' ? 99 : stepT, 'example.com', sm === 'plate' ? 'plate' : sm === 'off' ? 'off' : 'type');
+      signTex.tex.needsUpdate = true;
+    }
+    wpP.ring.material.color.copy(GOLD).multiplyScalar(0.4 + 2.6 * L.wp);
+    wxP.ring.material.color.copy(GOLD).multiplyScalar(0.4 + 2.6 * L.wix);
+    wpPanel.mesh.position.y = 2.2 + Math.sin(clock * 0.8) * 0.05; wxPanel.mesh.position.y = 2.2 + Math.sin(clock * 0.8 + 1) * 0.05;
+    if (redraw) { D.drawWP(wpPanel.ctx, 1200, 740, clock); wpPanel.tex.needsUpdate = true; D.drawWix(wxPanel.ctx, 1200, 740, clock); wxPanel.tex.needsUpdate = true; }
+    wpPanel.mesh.material.color.setScalar(0.35 + 0.65 * Math.max(L.wp, S.focus.length ? 0 : 0.6));
+    wxPanel.mesh.material.color.setScalar(0.35 + 0.65 * Math.max(L.wix, S.focus.length ? 0 : 0.6));
+    cloud.rotation.y = clock * 0.15;
+  }
+
+  // the live layer: data on the move (drawn over the video in video mode)
+  function updateLive(L) {
+    const warn = L.attack;
+    locks.forEach((k, i) => { k.s.material.opacity = warn * (0.55 + 0.45 * Math.sin(clock * 3 + i * 1.7)); k.s.position.y = router.position.y + 0.2 + Math.sin(k.a + clock * 0.6) * 0.55; });
     globe.rotation.y = clock * 0.06;
     rings.forEach((r, k) => (r.rotation.z = clock * (0.1 + k * 0.05)));
     globePts.material.opacity = 0.2 + 0.5 * L.net; core.material.opacity = 0.12 + 0.35 * L.net;
     visitors.forEach((v, i) => { v.material.opacity = L.visitors * (0.6 + 0.4 * Math.sin(clock * 2 + i)); v.material.color.copy(CYAN).lerp(RED, warn * 0.8); });
 
-    // routes
     for (const r of Object.values(routes)) {
-      r.level = approach(r.level, r.target, dt, 2.4);
+      r.level = approach(r.level, r.target, lastDt, 2.4);
       r.line.material.opacity = 0.35 * r.level; r.line.material.color.copy(r.color);
       r.line.visible = r.level > 0.01; r.pk.visible = r.line.visible;
       if (!r.pk.visible) continue;
@@ -534,18 +623,6 @@ export async function buildWorld(renderer, onProgress = () => {}) {
       r.pk.instanceMatrix.needsUpdate = true;
     }
 
-    // racks
-    racks.forEach((rk) => {
-      let target = 0.15;
-      if (S.racks === 'boot') target = stepT > (S.bootAt ?? 1.6) + rk.i * 0.12 + Math.abs(rk.row) * 0.08 ? 1 : 0.1;
-      else if (S.racks === 'on') target = 1;
-      rk.level = approach(rk.level, target, dt, 6);
-      rk.leds.forEach((m) => (m.material.emissiveIntensity = 2.6 * rk.level * (0.8 + 0.2 * Math.sin(clock * 3 + rk.phase))));
-      rk.blinks.forEach((b, k) => (b.material.emissiveIntensity = rk.level * (Math.sin(clock * (7 + k * 3) + rk.phase * k) > 0.2 ? 5 : 0.3)));
-    });
-    glows.forEach((f) => (f.material.emissiveIntensity = approach(f.material.emissiveIntensity, S.racks === 'dim' ? 0.4 : 1.6, dt, 4)));
-
-    // files
     files.forEach((f) => {
       const m = f.mesh;
       if (S.files === 'off') { m.visible = false; return; }
@@ -561,34 +638,24 @@ export async function buildWorld(renderer, onProgress = () => {}) {
       }
       m.lookAt(fileFace.x, m.position.y, fileFace.z);
     });
-
-    // sign
-    const sm = S.sign;
-    D.drawSign(signTex.ctx, 1380, 720, sm === 'off' ? 0 : sm === 'lit' ? 99 : stepT, 'example.com', sm === 'plate' ? 'plate' : sm === 'off' ? 'off' : 'type');
-    signTex.tex.needsUpdate = true;
-
-    // builder panels
-    wpP.ring.material.color.copy(GOLD).multiplyScalar(0.4 + 2.6 * L.wp);
-    wxP.ring.material.color.copy(GOLD).multiplyScalar(0.4 + 2.6 * L.wix);
-    wpPanel.mesh.position.y = 2.2 + Math.sin(clock * 0.8) * 0.05; wxPanel.mesh.position.y = 2.2 + Math.sin(clock * 0.8 + 1) * 0.05;
-    D.drawWP(wpPanel.ctx, 1200, 740, clock); wpPanel.tex.needsUpdate = true;
-    D.drawWix(wxPanel.ctx, 1200, 740, clock); wxPanel.tex.needsUpdate = true;
-    wpPanel.mesh.material.color.setScalar(0.35 + 0.65 * Math.max(L.wp, S.focus.length ? 0 : 0.6));
-    wxPanel.mesh.material.color.setScalar(0.35 + 0.65 * Math.max(L.wix, S.focus.length ? 0 : 0.6));
-    cloud.rotation.y = clock * 0.15;
-
-    // deal cards
-    cards.forEach((c) => {
-      const u = easeIO(clamp(L.deal * 1.8 - c.n * 0.35));
-      c.g.position.y = -3.4 + 3.4 * u + Math.sin(clock * 0.7 + c.n) * 0.04 * u;
-      c.g.visible = u > 0.001;
-    });
   }
+
+  // layers: 0 = opaque background, 1 = live layer, 2 = transparent background (never hides the live layer),
+  // 3 = also on the buildings that can hide the live layer (the only ones drawn into the depth buffer in video mode)
+  const live = [globe, ...visitors, ...locks.map((k) => k.s), ...Object.values(routes).flatMap((r) => [r.line, r.pk]), ...files.map((f) => f.mesh)];
+  live.forEach((o) => o.traverse((c) => c.layers.set(1)));
+  scene.traverse((o) => {
+    if (o.layers.mask !== 1 || !(o.isMesh || o.isPoints || o.isSprite)) return;
+    if (o.isPoints || o.isSprite || o.material.transparent) o.layers.set(2);
+  });
+  [house, dc, sign, fillerMesh].forEach((root) => root.traverse((o) => { if (o.layers.mask === 1 && o.isMesh) o.layers.enable(3); }));
 
   return {
     scene, update, setState, anchors, frames, doorways,
     setDoors: (open) => (S.lv.doors = open ? 1 : 0),
     at: (frame, p) => W(frames[frame], V(...p)),
     get stepTime() { return stepT; },
+    // video mode: the background comes from the video, so only the live layer is updated
+    setLite(on) { lite = on; },
   };
 }
