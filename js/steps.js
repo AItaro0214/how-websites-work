@@ -1,4 +1,4 @@
-// The 16 steps: text, camera, world state, anchored labels and side overlays.
+// The 18 steps: text, camera, world state, anchored labels and side overlays.
 // cam(w) returns world-space {pos, target, fov, inside?}; w.at(frame, [x, y, z]) converts from a zone's local frame.
 // `inside` ('house' | 'dc') makes the camera walk through that building's doorway when entering or leaving.
 import * as THREE from 'three';
@@ -129,5 +129,22 @@ export const STEPS = [
         <tr><th>保守まで依頼</th><td>制作費＋月額・更新費</td><td>保守も任せられる</td></tr>
         <tr><th>作るだけ依頼</th><td>制作費＋ツールの月額</td><td>月額制ツールで楽に保つ</td></tr>
       </tbody></table></div>`,
+  },
+  {
+    kicker: 'APPENDIX ── 見つけてもらう', title: '検索で上に出るための工夫',
+    body: ['Google などの検索エンジンは、世界中のページを自動で巡回して集め、調べられた言葉に合うものから順に並べています。', 'この順位で上に出やすくする工夫を、SEO（検索エンジン最適化）と呼びます。', '中身の分かりやすさ、スマホでの見やすさ、表示の速さ、ほかのサイトからの紹介などが、順位を決める手がかりになります。'],
+    cam: () => ({pos: V(34, 46, -52), target: V(0, 4, -6), fov: 50}),
+    state: {...LIT, routes: {dc: 1, sign: 1, visitors: 1}, routeMode: 'serve', visitors: 1, net: 1, focus: ['DC', 'DOMAIN']},
+    overlayPos: 'high',
+    labels: [{a: 'globe', t: '検索エンジン', s: 'SEARCH'}, {a: 'visitors', t: '調べる人', s: 'VISITORS'}],
+    overlay: `<div class="ov like"><p class="ov-h">SEOの工夫の例</p><ul class="chips gold"><li>調べる人の言葉で書く</li><li>題名と見出しを整える</li><li>スマホで見やすく、速く</li><li>ほかのサイトから紹介される</li></ul></div>`,
+  },
+  {
+    kicker: 'APPENDIX ── 入り口の変化', title: '検索だけが入り口ではない',
+    body: ['いまはホームページの数があまりに多く、検索結果から直接たどり着いてもらうのは簡単ではありません。', 'そのため、AI に質問して回答の中で紹介される、求人ページや SNS の投稿から公式サイトへ移る、といった道筋で見られることが多くなっています。'],
+    cam: () => ({pos: V(-62, 50, -34), target: V(-4, 12, -8), fov: 50}),
+    state: {...LIT, routes: {dc: 1, sign: 1, visitors: 1}, routeMode: 'serve', visitors: 1, net: 1, focus: ['DC', 'DOMAIN']},
+    labels: [{a: 'visitors', t: 'さまざまな入り口から', s: 'ENTRY POINTS'}],
+    overlay: `<div class="ov like"><p class="ov-h">ホームページへの入り口</p><ul class="chips gold"><li>検索エンジン</li><li>AI検索・AIの回答</li><li>求人ページ</li><li>SNS</li></ul><p class="ov-n">どの入り口から来た人も、最後は公式のホームページで確かめます。受け止める場所として整えておくことが大切です。</p></div>`,
   },
 ];
