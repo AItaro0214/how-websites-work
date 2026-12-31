@@ -1,7 +1,8 @@
-// The 2D pictures. Each returns HTML; the motion is CSS (animation delays in --d), so nothing runs in JS after drawing.
+// The 2D pictures. Each returns HTML; most motion is CSS (animation delays in --d).
+// The two robot scenes (back end, search) also have a short timeline in PLAY, run once by main.js.
 // Colours mean the same thing in every picture: gold = you, teal = the company you rent from,
 // lilac = the maker you hire, light blue = the visitor, red = danger.
-import {ICON} from './iso.js';
+import {ICON, WORKER, CRAWLER, isoWorld} from './iso.js';
 
 const d = (s) => `style="--d:${s}s"`;
 const zone = (cls, head, inner, delay = 0) => `<div class="zone ${cls} w" ${d(delay)}><p class="zh">${head}</p><div class="zb">${inner}</div></div>`;
@@ -12,15 +13,19 @@ const rooms = () => Array.from({length: 12}, (_, k) => `<i class="${k === 9 ? 'm
 const db = (rows = '') => `<div class="db"><b></b><div class="dbr">${rows}</div></div>`;
 
 export const SCENES = {
-  intro: () => `<div class="sc intro">
-    <div class="hero">
-      <div class="obj w" ${d(0.2)}>${ICON.phone()}<p>見る人</p></div>
-      ${arr('インターネット', 0.7, 'long')}
-      <div class="obj w" ${d(1.1)}><div class="float">${ICON.files()}</div>${ICON.dc()}<p>ファイルを置いた<br>コンピュータ</p></div>
+  // the cover: a bundle of written files and a computer. The computer reads the text, and the page appears.
+  intro: () => `<div class="sc intro2">
+    <div class="desk">
+      <div class="stack w" ${d(0.2)}>
+        ${['photo.jpg', 'script.js', 'style.css'].map((n, k) => `<div class="paper p${3 - k}"><p class="fn">${n}</p></div>`).join('')}
+        <div class="paper p0"><p class="fn">index.html</p>
+          <code>&lt;h1&gt;さくら歯科&lt;/h1&gt;</code><code>&lt;p&gt;駅から徒歩3分&lt;/p&gt;</code><code>h1 { color: navy; }</code><code>&lt;button&gt;予約&lt;/button&gt;</code><i class="scan"></i></div>
+      </div>
+      <div class="feed w" ${d(0.6)}><i></i><i></i><i></i><span>読み込む</span></div>
+      <div class="monitor w" ${d(0.4)}><div class="scr"><div class="pg2"><b>さくら歯科</b><i></i><i></i><span>予約する</span></div></div><div class="stand"></div></div>
     </div>
-    <ol class="toc">${['中身', '置き場所', '名前', '作り方', '頼み方'].map((s, i) => `<li class="w" ${d(1.6 + i * 0.12)}><b>${i + 1}</b>${s}</li>`).join('')}</ol>
+    <p class="cap2 w" ${d(3.2)}>書類に書いた文字を、パソコンが読み込むと<b>この画面</b>になります</p>
   </div>`,
-
   front: () => `<div class="sc flow">
     ${zone('z-code', '書いたもの（ファイル）', `<div class="code">
       <div class="cb html w" ${d(0.3)}><em>HTML</em><code>&lt;h1&gt;さくら歯科&lt;/h1&gt;<br>&lt;p&gt;駅から徒歩3分&lt;/p&gt;<br>&lt;button&gt;予約する&lt;/button&gt;</code><small>並び（骨組み）</small></div>
@@ -34,17 +39,22 @@ export const SCENES = {
     </div>`, 0.4)}
   </div>`,
 
-  back: () => `<div class="sc flow">
-    ${zone('z-view', '見る人の画面', `<div class="win"><div class="wbar"><i></i><i></i><i></i></div>
-      <div class="form"><label>お名前</label><span class="in">山田</span><label>内容</label><span class="in tall">予約の日を変えたい</span><button tabindex="-1" class="send">送信</button><p class="done">送信しました</p></div></div>`)}
-    ${arr('送信', 0.9)}
-    ${zone('z-hide', 'サーバーの中（見えない部分）', `<ol class="proc">
-      <li ${d(1.4)}><b>1</b>受け取る</li>
-      <li ${d(2.1)}><b>2</b>入力を確かめる<small>空欄はないか・会員か</small></li>
-      <li ${d(2.8)}><b>3</b>データベースに記録${db('<i></i><i></i><i class="new"></i>')}</li>
-      <li ${d(3.5)}><b>4</b>担当者にメールで知らせる</li></ol>`, 0.5)}
+  // the back end as a pixel robot: a signal arrives, the robot looks up the rule for that signal and carries it out.
+  // The order of events is driven by PLAY.back below.
+  back: () => `<div class="sc backbot">
+    ${zone('z-view bb-view', '見る人の画面', `<div class="win"><div class="wbar"><i></i><i></i><i></i></div>
+      <div class="form"><label>お名前</label><span class="in">山田</span><label>内容</label><span class="in">予約の日を変えたい</span><button tabindex="-1" class="send">送信</button><p class="done">送信しました</p></div></div>`)}
+    <div class="bb-lane"><span class="req">合図：お問い合わせ</span></div>
+    ${zone('z-hide bb-srv', 'サーバーの中（見えない部分）', `<div class="bb-in">
+      <div class="bb-bot">${WORKER}</div>
+      <p class="bubble bb-say" data-lock><span>この合図なら、確かめて、記録して、知らせるんだね！</span></p>
+      <div class="rules"><p class="rh">決まりごと</p>
+        <p class="r1"><b>お問い合わせ</b><span>確かめる → 記録する → 担当者に知らせる</span></p>
+        <p class="r2"><b>ログイン</b><span>会員か確かめる</span></p>
+        <p class="r3"><b>注文</b><span>在庫と金額を計算する</span></p></div>
+      <div class="bb-out"><p class="o-chk"><i></i>確かめた</p><p class="o-db">${db('<i></i><i></i><i class="new"></i>')}記録した</p><p class="o-mail"><i class="env"></i>知らせた</p></div>
+    </div><p class="bb-note">ロボットは、決まりどおりに動くプログラムのたとえです</p>`, 0.3)}
   </div>`,
-
   exec: () => `<div class="sc flow">
     ${zone('z-code', '指示文（JavaScript）', `<div class="lines">
       <p ${d(0.6)}><code>let total = 1200 * 3;</code><small>計算する</small></p>
@@ -63,7 +73,7 @@ export const SCENES = {
   // one box = one server, the same rule as the 3D chapter: rental = one box cut into fixed rooms,
   // cloud = your gold share spread over many boxes, growing and shrinking with the visitors
   words: () => `<div class="sc words">
-    <div class="dcb w" ${d(0.2)}><p class="dct">データセンター（建物）</p>
+    <div class="dcb w" ${d(0.2)}><p class="dct may-out">データセンター（建物）</p>
       <div class="halls">
         <div class="hall rent w" ${d(0.9)}><p class="ht">レンタルサーバー</p>
           <div class="hv">${srvBox(rooms(), 'big')}</div>
@@ -113,7 +123,7 @@ export const SCENES = {
     <ul class="likes">${['事務所の表札', '電話番号', '商標'].map((s, i) => `<li class="w" ${d(2.6 + i * 0.15)}>${s}</li>`).join('')}</ul>
   </div>`,
 
-  overview: () => `<div class="sc overview"><ol>
+  overview: () => `<div class="sc overview"><ol class="ov4">
     ${[[ICON.files(), '作る', 'ファイルを書く'], [ICON.dc(), '置く', '借りたサーバーへ'], ['<div class="plate sm"><span>example.com</span></div>', '名前', 'ドメインで案内'], [ICON.phone(), '見る', 'インターネットで届く']]
       .map(([ic, h, s], i) => `<li class="w" ${d(0.3 + i * 0.5)}><b>${i + 1}</b><div class="ic">${ic}</div><p>${h}</p><small>${s}</small></li>`).join('')}
   </ol></div>`,
@@ -179,13 +189,23 @@ export const SCENES = {
       <tr><th><i class="dot m"></i>作るだけ依頼</th><td>制作費＋ツールの月額</td><td>月額制ツールで楽に保つ</td></tr>
     </tbody></table></div>`,
 
-  seo: () => `<div class="sc seo">
-    <div class="crawl w" ${d(0.2)}><p class="sh">1　巡回して集める</p><div class="pages">${Array.from({length: 12}, (_, i) => `<i ${d(0.4 + i * 0.12)}></i>`).join('')}</div></div>
-    <div class="rank w" ${d(1.2)}><p class="sh">2　言葉に合う順に並べる</p><div class="q">近くの 歯医者</div>
-      <ol><li>Aデンタル</li><li class="you">あなたのページ</li><li>B歯科</li><li>C医院</li></ol></div>
-    <ul class="tips">${['調べる人の言葉で書く', '題名と見出しを整える', 'スマホで見やすく、速く', 'ほかのサイトから紹介される'].map((s, i) => `<li class="w" ${d(2.4 + i * 0.15)}>${s}</li>`).join('')}</ul>
+  // search: a crawler robot walks past three pages and thinks aloud; the order of events is in PLAY.seo
+  seo: () => `<div class="sc seo2">
+    <div class="se-main">
+      <div class="se-pages">
+        <div class="sp p0"><p class="u">a-shika.example</p><b>必ず治る！日本一安い！</b><span>くわしくはお電話で</span><em class="tag">優先度：低め</em></div>
+        <div class="sp p1"><p class="u">b-shika.example/kids</p><b>小児歯科のご案内</b><span>お子さま連れでも安心の個室</span><em class="tag">「子ども 歯医者」に近い</em></div>
+        <div class="sp p2"><p class="u">c-shika.example</p><b>駅から徒歩3分</b><span>土日も診療しています</span><em class="tag">「駅近 土日」に近い</em></div>
+      </div>
+      <div class="se-track"><div class="se-bot">${CRAWLER}</div></div>
+      <p class="bubble se-say" data-lock><span>「必ず治る」「日本一安い」と書いてあるけど、確かめられる根拠が見当たらない。ちょっと怪しいから、優先順位は低めにしておこう</span></p>
+      <p class="se-note">ロボットの考えは、検索エンジンの判断をたとえたイメージです</p>
+    </div>
+    <div class="se-side">
+      <div class="rank2"><p class="sh">「子ども 歯医者」と調べると</p><ol><li class="r-b">B　小児歯科のご案内</li><li class="r-c">C　駅から徒歩3分</li><li class="r-a">A　必ず治る！日本一…</li></ol></div>
+      <ul class="tips">${['調べる人の言葉で書く', '題名と見出しを整える', 'スマホで見やすく、速く', 'ほかのサイトから紹介される'].map((s) => `<li>${s}</li>`).join('')}</ul>
+    </div>
   </div>`,
-
   entry: () => `<div class="sc entry">
     <div class="hub">
       <svg class="rays" viewBox="0 0 160 100" preserveAspectRatio="none" aria-hidden="true">${[[22, 12], [138, 12], [22, 88], [138, 88]].map(([x, y], i) => `<line x1="${x}" y1="${y}" x2="80" y2="50" ${d(1.3 + i * 0.25)}/>`).join('')}</svg>
@@ -210,7 +230,7 @@ export const SCENES = {
   </div>`,
   still_in: () => `<div class="sc still">
     <div class="st-row">
-      <div class="st-rack">${Array.from({length: 6}, (_, k) => `<i class="${k === 3 ? 'pull' : ''}"></i>`).join('')}</div>
+      <div class="st-rack">${Array.from({length: 6}, (_, k) => `<i class="${k === 3 ? 'pull may-out' : ''}"></i>`).join('')}</div>
       <div class="st-rack">${'<i></i>'.repeat(6)}</div><div class="st-rack">${'<i></i>'.repeat(6)}</div>
     </div>
     <p class="st-cap"><b class="k1">ラック</b>＝ サーバーを差す棚　<b class="k2">サーバー</b>＝ 1台のコンピュータ（金の枠）</p>
@@ -234,22 +254,59 @@ export const SCENES = {
   </div>`,
 };
 
+// The internet as one wide voxel map: relay machines in a mesh, and around them servers of many companies (told apart
+// by shape and colour only, no real logos) and computers and phones of every age. The home connects at the front left.
+const R = '#4a5262';
+const DEV = {
+  hub: () => [[0, 0, 0, 0.9, 0.9, 0.45, R, {top: '#5c6677'}], [0.3, 0.9, 0.15, 0.3, 0.04, 0.15, '#7ed69a', {fy: '#7ed69a'}]],
+  oldpc: () => [[0, 0, 0, 0.8, 1.3, 1.7, '#d8cfb4'], [1.0, 0, 0, 1.5, 1.3, 1.3, '#d8cfb4'], [1.15, 1.3, 0.2, 1.2, 0.05, 0.9, '#2f4f3a', {fy: '#3f7f55'}]],
+  laptop: (c = '#aeb6c2', scr = '#5aa7d6') => [[0, 0, 0, 1.8, 1.3, 0.15, c], [0, 0, 0.15, 1.8, 0.12, 1.15, c, {fy: scr}]],
+  phone: (scr = '#9fc2ff') => [[0, 0, 0, 0.7, 0.14, 1.3, '#2b3340', {fy: scr}]],
+  flip: () => [[0, 0, 0, 0.6, 0.6, 0.22, '#8c6f76'], [0, 0, 0.22, 0.6, 0.1, 0.75, '#8c6f76', {fy: '#cfe8c0'}]],
+  tablet: () => [[0, 0, 0, 1.2, 0.14, 1.6, '#e3e7ee', {fy: '#6ea8fe'}]],
+  tv: () => [[0.6, 0.2, 0, 0.6, 0.5, 0.25, '#3a4352'], [0, 0.45, 0.25, 1.9, 0.12, 1.1, '#2b3340', {fy: '#3d6e8f'}]],
+  rack: (c, led) => { const b = [[0, 0, 0, 1.1, 1.1, 2.8, c]]; for (let i = 0; i < 4; i++) b.push([0.15, 1.1, 0.35 + i * 0.6, 0.8, 0.04, 0.12, led, {fy: led}]); return b; },
+  bldg: (c, win) => { const b = [[0, 0, 0, 2.6, 1.8, 1.6, c]]; for (let i = 0; i < 3; i++) b.push([0.25 + i * 0.8, 1.8, 0.6, 0.5, 0.04, 0.5, win, {fy: win}]); return b; },
+  dome: (c) => [[0, 0, 0, 2, 2, 0.6, c], [0.4, 0.4, 0.6, 1.2, 1.2, 0.5, c], [0.7, 0.7, 1.1, 0.6, 0.6, 0.3, c]],
+  router: () => [[0, 0, 0, 0.9, 0.6, 0.35, '#3a4352'], [0.15, 0.1, 0.35, 0.08, 0.08, 0.6, '#3a4352'], [0.65, 0.1, 0.35, 0.08, 0.08, 0.6, '#3a4352']],
+  house: () => [[0, 0, 0, 2.2, 2.2, 1.4, '#d9d4c8'], [0.3, 2.2, 0.5, 0.7, 0.05, 0.5, '#ffd98a', {fy: '#ffd98a'}], [2.2, 0.6, 0.5, 0.05, 0.7, 0.5, '#ffd98a', {fx: '#ffd98a'}],
+    [-0.15, -0.15, 1.4, 2.5, 2.5, 0.3, '#b8664f'], [0.2, -0.15, 1.7, 1.8, 2.5, 0.3, '#b8664f'], [0.55, -0.15, 2.0, 1.1, 2.5, 0.3, '#b8664f']],
+};
 function net(danger) {
-  const crowd = Array.from({length: 4}, (_, i) => {
-    const bad = danger && (i === 1 || i === 3);
-    return `<div class="dev ${bad ? 'bad' : ''} w" ${d(0.9 + i * 0.15)}>${ICON.phone(bad ? '#ff6b5e' : '#9fc2ff')}${bad ? '<em>悪意のあるアクセス</em>' : ''}</div>`;
-  }).join('');
-  return `<div class="sc net ${danger ? 'danger' : ''}">
-    <div class="node home w" ${d(0.1)}><div class="hp">${ICON.house()}<div class="mini">${ICON.pc()}</div></div><p>自宅のパソコン</p></div>
-    <div class="link w" ${d(0.4)}><i></i><i></i><i></i></div>
-    <div class="node w" ${d(0.5)}>${ICON.router()}<p>ルーター</p></div>
-    <div class="link w" ${d(0.6)}><i></i><i></i><i></i></div>
-    <div class="node w" ${d(0.7)}>${globe}<p>インターネット</p></div>
-    <div class="link w" ${d(0.8)}><i></i><i></i><i></i></div>
-    <div class="node crowd"><div class="devs">${crowd}</div><p>世界中の見る人</p></div>
+  const H = [[6, 3], [12, 2], [18, 4], [9, 8], [15, 9], [21, 10], [5, 12], [12, 14], [18, 15]];
+  const mesh = [[0, 1], [1, 2], [0, 3], [1, 3], [1, 4], [2, 4], [2, 5], [3, 4], [4, 5], [3, 6], [3, 7], [4, 7], [4, 8], [5, 8], [7, 8], [6, 7]];
+  const items = H.map(([x, y]) => ({x, y, boxes: DEV.hub(), k: 'hubg'}));
+  const dev = (x, y, boxes, hub, k = '') => { items.push({x, y, boxes, k}); return [[x + 0.5, y + 0.5], H[hub], 'leaf']; };
+  const leaves = [
+    dev(10, -1.5, DEV.rack('#2f5d9e', '#9fc2ff'), 1), dev(11.5, -1.5, DEV.rack('#2f5d9e', '#9fc2ff'), 1), dev(13, -1.5, DEV.rack('#2f5d9e', '#9fc2ff'), 1),
+    dev(17, -0.5, DEV.bldg('#c0602f', '#ffd9a0'), 2), dev(22.5, 5.5, DEV.rack('#3c8a5a', '#b6f0c8'), 2), dev(22.5, 7, DEV.rack('#3c8a5a', '#b6f0c8'), 5),
+    dev(24.5, 9.5, DEV.dome('#7a4fa0'), 5), dev(2, 1, DEV.oldpc(), 0), dev(1.5, 5, DEV.laptop(), 0),
+    dev(8.5, 11, DEV.phone(), 3), dev(10, 11.5, DEV.phone('#c39bff'), 3), dev(14, 17, DEV.flip(), 7), dev(17.5, 18, DEV.tablet(), 8),
+    dev(22, 14, DEV.tv(), 8), dev(23, 12.3, DEV.laptop('#3a4352', '#7ed69a'), 5),
+  ];
+  if (danger) leaves.push(dev(15.5, 6, DEV.laptop('#7a2e2a', '#ff6b5e'), 4, 'bad'), dev(19.5, 12.5, DEV.laptop('#7a2e2a', '#ff6b5e'), 5, 'bad'));
+  items.push({x: 0, y: 15, boxes: DEV.house(), k: danger ? 'home alarm' : 'home'}, {x: 3, y: 14.2, boxes: DEV.router(), k: 'home'});
+  const links = [...mesh.map(([a, b]) => [H[a], H[b], 'mesh']), ...leaves, [[1.1, 15.6], [3.4, 14.5], 'homeln'], [[3.4, 14.5], H[6], 'homeln']];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const pk = (path, cls, dur, begin) => ({path, cls, dur, begin, still: reduce});
+  const packets = [
+    pk([H[0], H[1], H[2], H[5]], 'blue', 5, 0.4), pk([H[3], H[4], H[8]], 'blue', 4, 1.2), pk([H[7], H[4], H[1]], 'blue', 4.5, 2),
+    pk([[1.1, 15.6], [3.4, 14.5], H[6], H[3], [9, 11.5]], 'gold', 4, 0.8), pk([[1.1, 15.6], [3.4, 14.5], H[6], H[7], H[8], [18, 18.1]], 'gold', 5, 2.2),
+  ];
+  if (danger) packets.push(pk([[16, 6.5], H[4], H[3], H[6], [3.4, 14.5], [1.1, 15.6]], 'red', 3.2, 0.3), pk([[20, 13], H[8], H[7], H[6], [3.4, 14.5], [1.1, 15.6]], 'red', 3.6, 1.4));
+  const marks = [{id: 'home', x: 1.1, y: 16.1, z: 2.6}, {id: 'router', x: 3.4, y: 14.6, z: 1.1}, {id: 'srv', x: 12, y: -1, z: 3.2}, {id: 'srv2', x: 18.3, y: 0.4, z: 2},
+    {id: 'old', x: 2.8, y: 1.6, z: 2}, {id: 'mob', x: 9.5, y: 11.6, z: 1.6}, {id: 'hub', x: 12.4, y: 14.4, z: 0.6}, {id: 'bad1', x: 16.4, y: 6.6, z: 1.5}, {id: 'bad2', x: 20.4, y: 13.1, z: 1.5}];
+  const {svg, pos} = isoWorld({items, links, packets, marks});
+  const lab = (id, t, cls = '') => `<span class="mk ${cls}" style="left:${pos[id][0].toFixed(1)}%;top:${pos[id][1].toFixed(1)}%">${t}</span>`;
+  return `<div class="sc net2 ${danger ? 'danger' : ''}">
+    <p class="nh w" ${d(0.1)}><b>インターネット</b>　世界中の機械が、網の目のようにつながっています</p>
+    <div class="map w" ${d(0.2)}><div class="mapin">${svg}
+      ${lab('srv', '会社Aのサーバー')}${lab('srv2', '会社Bのサーバー')}${lab('old', '昔のパソコン')}${lab('mob', 'スマホ')}${lab('hub', '中継する機械')}
+      ${lab('router', 'ルーター')}${lab('home', danger ? '自宅のパソコン' : '自宅のパソコン', 'gold')}
+      ${danger ? lab('bad1', '悪意のあるアクセス', 'red') + lab('bad2', '悪意のあるアクセス', 'red') : ''}
+    </div></div>
   </div>`;
 }
-
 function towers({rows, cols, legend}) {
   const n = rows.length;
   return `<div class="sc towers">
@@ -264,3 +321,42 @@ function towers({rows, cols, legend}) {
     </div>`).join('')}</div>
   </div>`;
 }
+
+// ---------------------------------------------------------------- timelines for the robot scenes
+// at(ms, fn) schedules a step (main.js cancels them when the step changes). With reduced motion, end() shows the
+// finished picture at once.
+const say = (root, sel, text) => { const b = root.querySelector(sel); b.classList.remove('pop'); void b.offsetWidth; b.querySelector('span').textContent = text; b.classList.add('pop'); };
+const on = (root, sel, cls = 'on') => root.querySelector(sel)?.classList.add(cls);
+
+export const PLAY = {
+  back(root, at, reduce) {
+    const T = ['「お問い合わせ」の合図が来たぞ', 'この合図なら、確かめて、記録して、知らせるんだね！', 'できた。画面には「送信しました」と返そう'];
+    const end = () => { ['.send', '.req', '.r1', '.o-chk', '.o-db', '.o-mail', '.done'].forEach((s) => on(root, s)); on(root, '.req', 'gone'); say(root, '.bb-say', T[1]); };
+    if (reduce) return end();
+    root.querySelector('.bb-say span').textContent = '合図を待っています';
+    at(600, () => on(root, '.send'));
+    at(900, () => on(root, '.req'));
+    at(1150, () => on(root, '.req', 'go'));
+    at(2200, () => { on(root, '.req', 'gone'); on(root, '.bb-bot', 'got'); say(root, '.bb-say', T[0]); });
+    at(3300, () => { on(root, '.r1'); say(root, '.bb-say', T[1]); });
+    at(4700, () => on(root, '.o-chk'));
+    at(5300, () => on(root, '.o-db'));
+    at(5900, () => on(root, '.o-mail'));
+    at(6800, () => { on(root, '.done'); say(root, '.bb-say', T[2]); });
+  },
+  seo(root, at, reduce) {
+    const main = root.querySelector('.se-main'), bot = root.querySelector('.se-bot');
+    const T = ['「必ず治る」「日本一安い」と書いてあるけど、確かめられる根拠が見当たらない。ちょっと怪しいから、優先順位は低めにしておこう',
+      'お子さま連れの家族向けのページだな。「子ども 歯医者」と調べる人に近そうだ',
+      '駅から近くて土日も開いている、と分かる。「駅近 土日 歯医者」に合いそうだ',
+      '読んだ内容をもとに、調べた言葉に合う順で並べておこう'];
+    const go = (x) => { main.style.setProperty('--x', x); bot.classList.add('walk'); };
+    const look = (k) => { bot.classList.remove('walk'); on(root, `.p${k}`, 'look'); say(root, '.se-say', T[k]); };
+    if (reduce) { main.style.setProperty('--x', 0.84); [0, 1, 2].forEach((k) => on(root, `.p${k}`, 'done')); on(root, '.rank2', 'ranked'); say(root, '.se-say', T[3]); return; }
+    root.querySelector('.se-say span').textContent = 'ページを読みに行ってきます';
+    at(300, () => go(0.17)); at(1600, () => look(0));
+    at(4600, () => { on(root, '.p0', 'done'); go(0.5); }); at(5900, () => look(1));
+    at(8600, () => { on(root, '.p1', 'done'); go(0.84); }); at(9900, () => look(2));
+    at(12600, () => { on(root, '.p2', 'done'); on(root, '.rank2', 'ranked'); say(root, '.se-say', T[3]); });
+  },
+};

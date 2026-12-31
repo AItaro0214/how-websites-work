@@ -77,3 +77,93 @@ export const ICON = {
   ], {title: 'ファイル'}),
   block: (col) => iso([[0, 0, 0, 2, 2, 2, col]], {title: ''}),
 };
+
+// ---------------------------------------------------------------- pixel sprites (the two robots)
+// rows of characters, one per pixel; '.' is empty. Runs of one colour become one rect, so a sprite is a few dozen rects.
+export function sprite(rows, pal, cls = '') {
+  let out = '';
+  rows.forEach((row, y) => {
+    for (let x = 0; x < row.length;) {
+      const ch = row[x]; let n = 1;
+      while (row[x + n] === ch) n++;
+      if (ch !== '.') out += `<rect x="${x}" y="${y}" width="${n}" height="1" fill="${pal[ch]}"/>`;
+      x += n;
+    }
+  });
+  return `<svg class="px ${cls}" viewBox="0 0 ${rows[0].length} ${rows.length}" shape-rendering="crispEdges" aria-hidden="true">${out}</svg>`;
+}
+// the back-end worker: boxy, teal, a visor and a chest panel
+export const WORKER = sprite([
+  '......gg......',
+  '......o.......',
+  '..oooooooooo..',
+  '..obbbbbbbbo..',
+  '..obvvvvvvbo..',
+  '..obvEvvEvbo..',
+  '..obvvvvvvbo..',
+  '..obbbbbbbbo..',
+  '...oooooooo...',
+  '.oooobbbboooo.',
+  'obbobllllbobbo',
+  'obbobllllbobbo',
+  '.oo.obbbbo.oo.',
+  '....oo..oo....',
+  '....oo..oo....',
+], {o: '#0f2a30', b: '#58c9d6', v: '#0b1418', E: '#c9fbff', g: '#e7c98d', l: '#e7c98d'}, 'worker');
+// the search crawler: an orange dome with one big lens, on two legs
+export const CRAWLER = sprite([
+  '....oooooo....',
+  '..oohhhhhhoo..',
+  '.ohhhhhhhhhho.',
+  '.ohhwwwwhhhho.',
+  'ohhwwKKwwhhhho',
+  'ohhwwKKwwhhhho',
+  '.ohhwwwwhhhho.',
+  '.ohhhhhhhhhho.',
+  '..oohhhhhhoo..',
+  '...oossssoo...',
+  '..osssssssso..',
+  '..osssssssso..',
+  '...o.o..o.o...',
+  '..oo.o..o.oo..',
+], {o: '#2a160a', h: '#f2994a', w: '#f4f1ea', K: '#1d2a4a', s: '#c46a2c'}, 'crawler');
+
+// ---------------------------------------------------------------- an isometric world (the internet map)
+// items: {x, y, boxes, k?} placed on the ground; links: [[x, y], [x, y], cls]; marks: {x, y, z, id} points to place HTML labels.
+// Returns the svg plus every mark's position in percent of the picture, so labels can be HTML (readable at any size).
+export function isoWorld({items, links = [], packets = [], marks = [], u = 10, pad = 8}) {
+  const P = (x, y, z = 0) => [(x - y) * C * u, (x + y) * 0.5 * u - z * u];
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  const grow = ([x, y]) => { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); };
+  const f1 = (v) => v.toFixed(1);
+  let ground = '', body = '';
+  for (const [a, b, cls = ''] of links) { const p = P(...a), q = P(...b); grow(p); grow(q); ground += `<line class="ln ${cls}" x1="${f1(p[0])}" y1="${f1(p[1])}" x2="${f1(q[0])}" y2="${f1(q[1])}"/>`; }
+  for (const it of [...items].sort((a, b) => a.x + a.y - (b.x + b.y))) {
+    body += `<g class="${it.k || ''}">`;
+    for (const [x, y, z, w, d, h, col, f = {}] of it.boxes) {
+      const X = x + it.x, Y = y + it.y;
+      const edge = ` stroke="${shade(col, 0.42)}" stroke-width="${(u * 0.05).toFixed(2)}" stroke-linejoin="round"`;
+      const poly = (pts, fill) => { pts.forEach(grow); body += `<polygon points="${pts.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ')}" fill="${fill}"${edge}/>`; };
+      poly([P(X, Y, z + h), P(X + w, Y, z + h), P(X + w, Y + d, z + h), P(X, Y + d, z + h)], f.top || shade(col, 1.06));
+      poly([P(X + w, Y, z), P(X + w, Y + d, z), P(X + w, Y + d, z + h), P(X + w, Y, z + h)], f.fx || shade(col, 0.62));
+      poly([P(X, Y + d, z), P(X + w, Y + d, z), P(X + w, Y + d, z + h), P(X, Y + d, z + h)], f.fy || shade(col, 0.82));
+    }
+    body += '</g>';
+  }
+  minX -= pad; minY -= pad; maxX += pad; maxY += pad;
+  const W = maxX - minX, H = maxY - minY;
+  // moving data: a small dot along a path through ground points (SMIL, so it also runs in old Safari; a still dot when motion
+  // is reduced). animateMotion moves the circle by the path, so the circle itself sits at 0,0.
+  let dots = '';
+  for (const {path, cls = '', dur = 4, begin = 0, n = 5, still = false} of packets) {
+    const d = 'M' + path.map((pt) => P(...pt).map(f1).join(',')).join(' L');
+    if (still) { const m = P(...path[Math.floor(path.length / 2)]); dots += `<circle class="pk ${cls}" r="${u * 0.32}" cx="${f1(m[0])}" cy="${f1(m[1])}"/>`; continue; }
+    dots += `<circle class="pk ${cls}" r="${u * 0.32}" cx="0" cy="0" opacity="0"><animateMotion dur="${dur}s" begin="${begin}s" repeatCount="${n}" path="${d}" fill="freeze"/>`
+      + `<set attributeName="opacity" to="1" begin="${begin}s"/></circle>`;
+  }
+  const pos = {};
+  for (const m of marks) { const p = P(m.x, m.y, m.z || 0); pos[m.id] = [((p[0] - minX) / W) * 100, ((p[1] - minY) / H) * 100]; }
+  // dots are drawn in absolute svg coordinates, so shift them into the same frame as the viewBox
+  const svg = `<svg class="iso map" viewBox="${f1(minX)} ${f1(minY)} ${f1(W)} ${f1(H)}" aria-hidden="true"><g class="gnd">${ground}</g>${body}<g class="dots">${dots}</g></svg>`;
+  return {svg, pos, ratio: W / H};
+}
